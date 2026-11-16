@@ -129,11 +129,14 @@ updateNextSwitchWindow :: Window -> X ()
 updateNextSwitchWindow w = do
   currFocusedMaybe <- gets (W.peek . windowset)
   NextSwitchWindow currNswMaybe <- XS.get
-  case (currFocusedMaybe, currNswMaybe) of
-    (Just _, Just currNsw)
-      | currFocusedMaybe /= currNswMaybe ->
+  -- The log hook also runs on every WM_NAME change, so the marked window is
+  -- usually unchanged. Resetting it before marking it again makes its border
+  -- flash, so only reset a previously marked window that differs from @w@.
+  case currNswMaybe of
+    Just currNsw
+      | currNsw /= w
+      , currFocusedMaybe /= currNswMaybe ->
           setWindowBorderColor myNormColorPixel currNsw
-    (Nothing, Just currNsw) -> setWindowBorderColor myNormColorPixel currNsw
     _ -> return ()
   XS.put (NextSwitchWindow (Just w))
   setWindowBorderColor nextFocusColorPixel w
