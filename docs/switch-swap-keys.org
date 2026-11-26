@@ -1,0 +1,100 @@
+#+title: Switch / swap key report
+#+date: 2026-11-26
+
+Key usage for switching and swapping workspaces, screens and windows.
+Sources: =src/WeissXMonad.hs= (~myKeys~), =src/WorkspaceFamily.hs=
+(~workspaceKeys'~), =src/WeissWindowOperations.hs=, =src/Utils.hs=.
+
+* Workspace key sequences
+
+Every workspace binding has this shape:
+
+#+begin_example
+<XF86Launch7> [screen prefix] [action key] destination
+#+end_example
+
+The three parts combine freely. For example,
+=<XF86Launch7> <XF86Launch8> <Escape> <End> ,= moves focus to screen 1
+(or 0), then moves the focused window to member 2 of that screen's family.
+
+** Screen prefix (optional)
+
+| Keys             | Goes to                |
+|------------------+------------------------|
+| /(none)/           | stay on current screen |
+| =<XF86Launch8>= ×1 | screen 1 (0 if on 1)   |
+| =<XF86Launch8>= ×2 | screen 2 (0 if on 2)   |
+
+- Code :: ~switchScreen01~ / ~switchScreen02~ → ~switchScreenBetween~.
+- Brings the destination :: after the prefix, switch and shift + follow
+  show the destination on the chosen screen (~W.greedyView~). If it was
+  shown on another screen, the two screens swap workspaces. Prefix + the
+  key of the workspace on the screen you started from swaps the two
+  screens.
+- Only a prefix :: on its own, =<XF86Launch8>= opens the action menu
+  (~weissTreeActions~), and =<XF86Launch7> <XF86Launch8>= waits for a
+  destination.
+
+** Action key (optional)
+
+| Key      | Name           | Remembers member / order |
+|----------+----------------+--------------------------|
+| /(none)/   | switch         | yes                      |
+| =<Escape>= | shift          | no                       |
+| =<Space>=  | shift + follow | yes                      |
+| =<Home>=   | swap labels    | yes                      |
+
+- switch :: If the target is visible on another screen, focus that
+  screen; otherwise show it on the current screen. Plays the picom flash
+  if the screen changed. With the screen prefix, see above.\\
+  Code: ~withScreenFlash . windows . W.view~ (~W.greedyView~ with prefix)
+- shift :: Move the focused window to the target; focus stays.\\
+  Code: ~windows . W.shift~
+- shift + follow :: Move the focused window, then switch to the target
+  as above.\\
+  Code: ~W.shift~, then switch
+- swap labels :: Swap the names of the current workspace and the
+  target. No windows move; only the names trade places.\\
+  Code: ~windows . swapWithCurrent~
+
+** Destination
+
+Shortcut keys =m , . j k l u i o= stand for 1–9 (~numToKey~).
+
+| Keys                    | Destination                     |
+|-------------------------+---------------------------------|
+| =<Return> N=            | numbered family N               |
+| =<End> N=               | member N of current family      |
+| =m , . j k l=           | members 1–6 of 1st family       |
+| =u i o=                 | members 1–3 of 2nd family       |
+| =<Down> h <Up> y n - 0= | 览 邮 媒 聊 设 记 NSP           |
+| =<End> <label key> N=   | member N of that labeled family |
+
+- Families :: "1st" / "2nd family" means position in the numbered-family
+  shortcut order. Families without an explicit member open at their
+  remembered member.
+- Side effect of =<Return> N= :: swaps family N with the current
+  numbered family in the shortcut order (=_WEISS_NUMBERED_FAMILY_ORDER=,
+  read by Taffybar).
+- Side effect of member keys :: the chosen member becomes the family's
+  remembered member.
+
+* Other focus / screen / swap keys
+
+| Key                 | Code                | Flash |
+|---------------------+---------------------+-------|
+| =<XF86Launch7> M-2= | ~nextScreen~        | no    |
+| =M-2=               | ~weissSwitchFocus~  | no    |
+| =M-1=               | ~weissSwitchRecent~ | no    |
+| =<XF86Launch6>=     | ~weissSwap~         | –     |
+| =<F6>=              | ~curNSP~            | –     |
+| =<XF86Launch8>=     | ~weissTreeActions~  | –     |
+
+- =<XF86Launch7> M-2= :: Focus the next screen.
+- =M-2= :: EasyMotion: pick any visible window on any screen and focus it.
+- =M-1= :: Focus the most recent window: an unfocused visible float if
+  there is one, otherwise any visible window.
+- =<XF86Launch6>= :: Swap windows in the current layout. With ≤2 windows
+  swap down, otherwise pick one with EasyMotion.
+- =<F6>= :: Toggle the current scratchpad.
+- =<XF86Launch8>= :: Action menu.
