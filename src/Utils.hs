@@ -1,6 +1,6 @@
 module Utils where
 
-import Control.Monad (filterM, liftM)
+import Control.Monad (filterM, liftM, when)
 import Control.Monad.Trans.Maybe
 import Data.Functor ((<&>))
 import Data.List qualified as L
@@ -12,6 +12,7 @@ import XMonad
 import XMonad.Prelude (Endo (..), WindowScreen)
 import XMonad.StackSet qualified as W
 import XMonad.Util.PureX (curScreenId)
+import XMonad.Util.WindowProperties (getProp32s)
 import XMonad.Util.XUtils (pixelToString)
 
 setWindowBorderColor :: Pixel -> Window -> X ()
@@ -145,18 +146,6 @@ skipFloatingR stacks startWindow f
     newStacks = f stacks
     nextWindow = W.peek newStacks
 
--- | if the workspace is visible in some screen, then focus to this screen, else switch current screen to that workspace
-switchOrFocus :: WorkspaceId -> X ()
-switchOrFocus ws = switchOrFocusHelp ws 0
-  where
-    switchOrFocusHelp ws sc =
-      screenWorkspace sc >>= \case
-        Nothing -> windows $ W.greedyView ws
-        Just x ->
-          if x == ws
-            then windows $ W.view x
-            else switchOrFocusHelp ws (sc + 1)
-
 runManageHook :: ManageHook -> Window -> X ()
 runManageHook hook w = userCodeDef (Endo id) (runQuery hook w) >>= windows . appEndo
 
@@ -173,3 +162,21 @@ isFullScreen (W.RationalRect x y w h) =
     && y == 0
     && w == 1
     && h == 1
+
+{- | Run an action; if it moves focus to another screen, flash the focused
+window there. The flash flips the window's @_WEISS_FLASH@ property between 1
+and 2, and a picom rule animates on that change (see nix-config picom.nix).
+-}
+withScreenFlash :: X () -> X ()
+withScreenFlash act = do
+  before <- curScreenId
+  act
+  after <- curScreenId
+  when (before /= after) $ withFocused flashWindow
+
+flashWindow :: Window -> X ()
+flashWindow w = do
+  old <- getProp32s "_WEISS_FLASH" w
+  let new = if old == Just [1] then 2 else 1
+  atom <- getAtom "_WEISS_FLASH"
+  withDisplay $ \d -> io $ changeProperty32 d w atom cARDINAL propModeReplace [new]

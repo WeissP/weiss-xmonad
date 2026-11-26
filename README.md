@@ -32,14 +32,18 @@ is the fallback when on a labeled workspace). This order also persists.
 
 Insert an action key before the destination sequence: `Escape` moves the
 focused window, `Space` moves it and follows it (focusing its screen if already
-visible), and `Home` swaps the destination workspace with the current one.
-Without an action key, the sequence switches workspaces, bringing the
-destination onto the current screen if needed. For example,
+visible), and `Home` swaps the names of the destination and current workspaces (windows
+stay where they are).
+Without an action key, the sequence switches workspaces: a destination
+already shown on another screen gets focus there, otherwise it opens on the
+current screen. For example,
 `<XF86Launch7> Escape End ,` moves the focused window to member 2 of the
 current family.
 
 Before the action/destination keys, optionally press `<XF86Launch8>` once to
-toggle focus between screens 0 and 1, or twice for screens 0 and 2.
+toggle focus between screens 0 and 1, or twice for screens 0 and 2. After this
+prefix, switching brings the destination onto that screen, swapping screens if
+it was shown elsewhere.
 
 ## Taffybar
 

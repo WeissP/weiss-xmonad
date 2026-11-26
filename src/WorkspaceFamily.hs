@@ -166,7 +166,10 @@ instance ExtensionClass FamilyStore where
 workspaceKeys' :: [([String], X ())]
 workspaceKeys' =
   L.concat
-    [ [op prefix effect, op ("<XF86Launch8>" : prefix) (switchScreen01 <> effect), op ("<XF86Launch8>" : "<XF86Launch8>" : prefix) (switchScreen02 <> effect)]
+    -- Without a screen prefix, a workspace already shown on another screen
+    -- only gets focus there (W.view). With the prefix, the destination is
+    -- brought onto the chosen screen (W.greedyView), swapping screens if needed.
+    [ [op prefix (effect W.view), op ("<XF86Launch8>" : prefix) (switchScreen01 <> effect W.greedyView), op ("<XF86Launch8>" : "<XF86Launch8>" : prefix) (switchScreen02 <> effect W.greedyView)]
     | op <-
         make membersWithOrder
           <> make allFamilyMembers
@@ -175,9 +178,9 @@ workspaceKeys' =
           <> make labeldFamilyMember
     , (prefix, effect) <-
         [ ([], switch)
-        , (["<Escape>"], shift)
-        , (["<Space>"], shift <> switchOrFocusE)
-        , (["<Home>"], swap)
+        , (["<Escape>"], const shift)
+        , (["<Space>"], (shift <>) . switch)
+        , (["<Home>"], const swap)
         ]
     ]
   where
@@ -186,9 +189,8 @@ workspaceKeys' =
     membersWithOrder :: [(FamilyOrder, FamilyMember)] =
       (take 6 allFamilyMembers <&> (0,)) <> (take 3 allFamilyMembers <&> (1,))
     labeldFamilyMember = [(f, m) | f <- allLabeledFamilies, m <- allFamilyMembers]
-    switch = WsEffect (windows . W.greedyView) True
+    switch view = WsEffect (withScreenFlash . windows . view) True
     shift = WsEffect (windows . W.shift) False
-    switchOrFocusE = WsEffect switchOrFocus True
     swap = WsEffect (windows . swapWithCurrent) True
     _onNextScreen = WsEffect (const nextScreen) True
     switchScreen01 = WsEffect (const (switchScreenBetween 0 1)) True
