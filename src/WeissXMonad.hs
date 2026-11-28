@@ -28,7 +28,6 @@ import XMonad.Hooks.ManageDocks
 import XMonad.Hooks.ManageHelpers
 import XMonad.Hooks.RefocusLast (refocusLastLogHook)
 import XMonad.Hooks.TaffybarPagerHints (pagerHints)
-import XMonad.Hooks.UrgencyHook (doAskUrgent)
 import XMonad.Layout.Accordion
 import XMonad.Layout.LayoutModifier
 import XMonad.Layout.MouseResizableTile (DraggerType (..), MouseResizableTile (..), mouseResizableTile)
@@ -227,17 +226,6 @@ runXmonad :: IO ()
 runXmonad =
   xmonad $
     ewmhFullscreen $
-      setEwmhActivateHook gameActivateHook $
-        ewmh $
-          pagerHints $
-            docks myConfig
-
-{- | Games only get marked urgent when they ask for focus, so a fullscreen game
-can't take focus back after a screen switch. Other windows still get it.
--}
-gameActivateHook :: ManageHook
-gameActivateHook =
-  composeOne
-    [ className ^=? "steam_app_" <||> isFullscreen -?> doAskUrgent
-    , pure True -?> doFocus
-    ]
+      ewmh $
+        pagerHints $
+          docks myConfig
