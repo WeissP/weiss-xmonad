@@ -7,6 +7,7 @@ import Config
 import Control.Monad (filterM)
 import Data.List
 import Data.Maybe
+import DelayedFocus (delayedFocusHook)
 import Text.Regex
 import TreeActions
 import Utils
@@ -27,6 +28,7 @@ import XMonad.Hooks.ManageDocks
 import XMonad.Hooks.ManageHelpers
 import XMonad.Hooks.RefocusLast (refocusLastLogHook)
 import XMonad.Hooks.TaffybarPagerHints (pagerHints)
+import XMonad.Hooks.UrgencyHook (doAskUrgent)
 import XMonad.Layout.Accordion
 import XMonad.Layout.LayoutModifier
 import XMonad.Layout.MouseResizableTile (DraggerType (..), MouseResizableTile (..), mouseResizableTile)
@@ -215,7 +217,7 @@ myConfig =
     , focusedBorderColor = myFocusColor
     , -- return () to avoid infinite mutual recursion
       startupHook = publishNumberedFamilyOrder >> lowerDocks >> checkKeymap myConfig myKeys >> scratchpadsExclusives >> spawn "sleep 10s && systemctl --user start autostart.target"
-    , handleEventHook = handleEventHook def <> handleTimerEvent
+    , handleEventHook = handleEventHook def <> handleTimerEvent <> delayedFocusHook 0.08
     , focusFollowsMouse = True
     }
     -- `removeKeysP` ["M-4"]
@@ -225,6 +227,17 @@ runXmonad :: IO ()
 runXmonad =
   xmonad $
     ewmhFullscreen $
-      ewmh $
-        pagerHints $
-          docks myConfig
+      setEwmhActivateHook gameActivateHook $
+        ewmh $
+          pagerHints $
+            docks myConfig
+
+{- | Games only get marked urgent when they ask for focus, so a fullscreen game
+can't take focus back after a screen switch. Other windows still get it.
+-}
+gameActivateHook :: ManageHook
+gameActivateHook =
+  composeOne
+    [ className ^=? "steam_app_" <||> isFullscreen -?> doAskUrgent
+    , pure True -?> doFocus
+    ]

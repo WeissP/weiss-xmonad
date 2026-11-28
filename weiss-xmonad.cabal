@@ -103,6 +103,7 @@ library
 
   exposed-modules:
     Config
+    DelayedFocus
     TreeActions
     Utils
     WeissPromptPass
