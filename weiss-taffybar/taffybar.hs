@@ -63,7 +63,7 @@ profileBars profile = case profile of
     ]
   Desktop ->
     [
-      ( "HDMI-A-0" -- ultrawide, primary
+      ( "DisplayPort-1" -- ultrawide, primary
       , defBar
           { startWidgets = [workspaces]
           , centerWidgets = [clock]
